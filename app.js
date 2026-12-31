@@ -2,7 +2,7 @@ const $ = (selector) => document.querySelector(selector);
 const picker = $('#picker');
 const canvas = $('#canvas');
 const ctx = canvas.getContext('2d');
-let files = [], current = 0, position = 'left', color = '#ffffff', image = null;
+let files = [], current = 0, position = 'top-right', color = '#ffffff', image = null;
 
 const isImageFile = (file) => Boolean(file && ((file.type && file.type.startsWith('image/')) || /\.(jpe?g|png|webp|gif|bmp|heic)$/i.test(file.name || '')));
 
@@ -45,14 +45,22 @@ function loadImage() {
 function draw() {
   if (!image) return;
   canvas.width = image.naturalWidth; canvas.height = image.naturalHeight; ctx.drawImage(image, 0, 0);
-  const text = $('#customer').value.trim(); if (!text) return;
-  const size = +$('#fontSize').value, pad = Math.max(16, size * .45);
+  const size = +$('#fontSize').value, pad = Math.max(16, size * .45), edge = pad + size * .45;
   ctx.font = `700 ${size}px system-ui, sans-serif`; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
-  const tw = ctx.measureText(text).width; let x = pad, y = canvas.height - pad;
+  ctx.strokeStyle = color === '#ffffff' ? 'rgba(0,0,0,.55)' : 'rgba(255,255,255,.55)'; ctx.lineWidth = Math.max(2, size * .08); ctx.fillStyle = color;
+  const stamp = (value, x, y) => { ctx.strokeText(value, x, y); ctx.fillText(value, x, y); };
+
+  const counter = `${current + 1}/${files.length}`, counterX = canvas.width - ctx.measureText(counter).width - pad, bottom = canvas.height - edge;
+  stamp(counter, counterX, bottom);
+
+  const text = $('#customer').value.trim(); if (!text) return;
+  const tw = ctx.measureText(text).width; let x = pad, y = bottom;
   if (position === 'center') x = (canvas.width - tw) / 2;
   else if (position === 'right') x = canvas.width - tw - pad;
-  else if (position === 'top-right') { x = canvas.width - tw - pad; y = pad; }
-  ctx.strokeStyle = color === '#ffffff' ? 'rgba(0,0,0,.55)' : 'rgba(255,255,255,.55)'; ctx.lineWidth = Math.max(2, size * .08); ctx.strokeText(text, x, y); ctx.fillStyle = color; ctx.fillText(text, x, y);
+  else if (position === 'top-right') { x = canvas.width - tw - pad; y = edge; }
+  // Ten khach o canh duoi ma cham so thu tu thi day len mot dong
+  if (y === bottom && x + tw > counterX - pad) y -= size * 1.25;
+  stamp(text, x, y);
 }
 
 $('#customer').oninput = draw;
